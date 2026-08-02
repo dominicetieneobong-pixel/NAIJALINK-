@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NaijaLink Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.mono.co/mono.js"></script>
+<style>
+  *{font-family:Poppins,sans-serif;margin:0;padding:0;box-sizing:border-box}
+  body{background:linear-gradient(135deg,#0F2027,#203A43,#2C5364);color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center}
+  .card{background:rgba(255,255,255,0.1);backdrop-filter:blur(15px);padding:30px;border-radius:20px;width:90%;max-width:400px;border:1px solid rgba(255,255,255,0.2)}
+  input,button{width:100%;padding:14px;margin:10px 0;border-radius:10px;border:none}
+  input{background:rgba(255,255,255,0.1);color:#fff}
+  button{background:linear-gradient(90deg,#00C9FF,#92FE9D);color:#000;font-weight:600;cursor:pointer}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="card" id="signup">
+  <h2>Create Account</h2>
+  <input id="name" placeholder="Full Name">
+  <input id="phone" placeholder="Phone Number">
+  <input id="password" type="password" placeholder="Password">
+  <button onclick="signup()">Sign Up</button>
+  <p>Already have account? <a onclick="showLogin()" style="color:#92FE9D">Login</a></p>
+</div>
+
+<div class="card hidden" id="login">
+  <h2>Login</h2>
+  <input id="loginPhone" placeholder="Phone Number">
+  <input id="loginPass" type="password" placeholder="Password">
+  <button onclick="verifyFace()">Login</button>
+</div>
+
+<div class="card hidden" id="dashboard">
+  <h2>Welcome <span id="userName"></span></h2>
+  <h1 id="balance">₦0.00</h1>
+  <button id="connect-bank">Link Bank Account</button>
+  <button onclick="logout()">Logout</button>
+</div>
+
+<script>
+let currentUser = null;
+const API = "https://your-backend.onrender.com"; // we'll host this on Render
+
+function showLogin(){document.getElementById('signup').classList.add('hidden');document.getElementById('login').classList.remove('hidden')}
+
+async function signup(){
+  const res = await fetch(API+"/signup",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({name:name.value,phone:phone.value,password:password.value})});
+  const data = await res.json(); alert(data.msg); showLogin();
+}
+
+async function verifyFace(){
+  // DEMO: In real app, use SmileID SDK here for face liveness check
+  alert("Face Verification: Look at camera - DEMO PASSED");
+  login();
+}
+
+async function login(){
+  const res = await fetch(API+"/login",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({phone:loginPhone.value,password:loginPass.value})});
+  const data = await res.json();
+  if(data.success){
+    currentUser = data.user;
+    document.getElementById('login').classList.add('hidden');
+    document.getElementById('dashboard').classList.remove('hidden');
+    document.getElementById('userName').innerText = data.user.name;
+    document.getElementById('balance').innerText = "₦"+data.user.balance.toLocaleString();
+  } else alert("Wrong credentials")
+}
+
+const monoConnect = Mono.connect({
+  key: "test_pk_YOUR_MONO_KEY", // Get from mono.co
+  onSuccess: async function(data){
+    await fetch(API+"/link-bank",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({userId:currentUser.id, code:data.code})});
+    alert("Bank Linked!");
+  }
+});
+document.getElementById("connect-bank").onclick = () => monoConnect.open();
+
+function logout(){location.reload()}
+</script>
+</body>
+</html>
