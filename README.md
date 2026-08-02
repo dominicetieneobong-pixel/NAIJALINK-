@@ -1,2 +1,0 @@
-# NAIJALINK-
-Fintech
